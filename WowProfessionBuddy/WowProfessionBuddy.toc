@@ -1,0 +1,28 @@
+## Interface: 16001
+## Title: Profession Buddy
+## Notes: Step-by-step 1-300 profession leveling, training, and a searchable recipe browser for WoW Forever.
+## Author: Tommy
+## Version: @project-version@
+## Category: Professions
+## IconTexture: Interface\Icons\Trade_Alchemy
+## SavedVariables: WowProfessionBuddyDB
+## SavedVariablesPerCharacter: WowProfessionBuddyCharDB
+## AddonCompartmentFunc: WowProfessionBuddy_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: WowProfessionBuddy_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: WowProfessionBuddy_OnAddonCompartmentLeave
+## X-Website: https://github.com/
+## X-Credits: Leveling routes based on the WoW Forever guides at wow-professions.com
+
+Core\Init.lua
+Core\Util.lua
+Core\Professions.lua
+Core\Route.lua
+
+Data\Registry.lua
+Data\Alchemy.lua
+
+UI\Widgets.lua
+UI\MainFrame.lua
+UI\LevelingTab.lua
+UI\TrainingTab.lua
+UI\RecipesTab.lua

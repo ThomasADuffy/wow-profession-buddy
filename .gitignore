@@ -1,0 +1,24 @@
+# Only the addon (WowProfessionBuddy/), README.md and this file are published.
+# Everything below is local-only development material.
+
+# Docs / AI context (keep README.md)
+*.md
+!README.md
+docs/
+CLAUDE.md
+.claude/
+
+# Dev tooling
+.luacheckrc
+.luarc.json
+stylua.toml
+tools/
+.release/
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+.DS_Store
+desktop.ini
