@@ -4,7 +4,8 @@
 ## Author: Tommy
 ## Version: 0.1.0-beta
 ## Category: Professions
-## IconTexture: Interface\Icons\Trade_Alchemy
+## IconTexture: Interface\Icons\Trade_BlackSmithing
+## IconAtlas: UI-HUD-MicroMenu-Professions-Up
 ## SavedVariables: WowProfessionBuddyDB
 ## SavedVariablesPerCharacter: WowProfessionBuddyCharDB
 ## AddonCompartmentFunc: WowProfessionBuddy_OnAddonCompartmentClick

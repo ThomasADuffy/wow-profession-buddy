@@ -1,0 +1,40 @@
+# Builds WowProfessionBuddy-<tag>.zip (just the addon folder) and attaches it to a GitHub Release.
+# Trigger: push a tag whose name is "v" + the TOC's "## Version:" value, e.g.
+#   git tag -a v0.1.0-beta -m "v0.1.0-beta" && git push origin v0.1.0-beta
+# Tags containing "-" (e.g. -beta, -alpha) are published as pre-releases.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check tag matches TOC version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          toc="$(grep -m1 '^## Version:' WowProfessionBuddy/WowProfessionBuddy.toc | sed 's/^## Version:[[:space:]]*//' | tr -d '\r')"
+          if [ "$tag" != "$toc" ]; then
+            echo "::error::Tag v$tag does not match TOC version $toc"
+            exit 1
+          fi
+
+      - name: Build zip
+        run: zip -r -X "WowProfessionBuddy-${GITHUB_REF_NAME}.zip" WowProfessionBuddy -x '*.DS_Store' '*Thumbs.db'
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          case "$GITHUB_REF_NAME" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" "WowProfessionBuddy-${GITHUB_REF_NAME}.zip" \
+            --title "WoW Profession Buddy $GITHUB_REF_NAME" --generate-notes $prerelease

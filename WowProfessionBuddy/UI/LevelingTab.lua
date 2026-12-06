@@ -131,7 +131,7 @@ function Tab:BuildRouteLines(prof, rows, skill)
       lines[#lines + 1] = {
         text = mark .. U.Color(status == "done" and "done" or "orange", label),
         right = status ~= "done" and U.Color(levelOK and "note" or "bad", reqs) or nil,
-        icon = (rank and rank.item and U.GetItemIcon(rank.item)) or "Interface\Icons\INV_Misc_Book_11",
+        icon = (rank and rank.item and U.GetItemIcon(rank.item)) or "Interface\\Icons\\INV_Misc_Book_11",
         highlight = status == "available",
         tooltip = (rank and rank.item) and { kind = "item", id = rank.item }
           or { kind = "text", lines = { label, "Requires " .. reqs, "Click to show where." } },

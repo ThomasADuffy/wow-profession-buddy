@@ -18,6 +18,12 @@ Also:
 
 Commands: `/pb` (toggle), `/pb config` (settings), `/pb minimap` (show/hide minimap button), `/pb reset` (reset window), `/pb scan` (rescan professions). Also available from the addon compartment (minimap addon menu).
 
+## Installing
+
+1. Download `WowProfessionBuddy-<version>.zip` from the [Releases page](https://github.com/ThomasADuffy/wow-profession-buddy/releases).
+2. Unzip it into `World of Warcraft\_forever_\Interface\AddOns\` so you end up with `AddOns\WowProfessionBuddy\WowProfessionBuddy.toc`.
+3. Restart the game and type `/pb`.
+
 ## Credits & data sources
 
 The leveling routes, shopping lists, trainer lists and recipe vendors in this addon are based on the **WoW Forever profession guides by [WoW-Professions.com](https://www.wow-professions.com/forever)**. All credit for the routes goes to them; please visit the site for the full guides and explanations. Guide content © WoW-Professions.com. If you are the site owner and want anything changed or removed, please open an issue.

@@ -5,7 +5,10 @@ local _, ns = ...
 local M = {}
 ns.Minimap = M
 
-local ICON = "Interface\\Icons\\INV_Misc_Book_09"
+-- The Professions icon from the game's micro menu (same art as its Professions button);
+-- falls back to a classic profession icon if this client lacks the atlas.
+local ICON_ATLAS = "UI-HUD-MicroMenu-Professions-Up" -- verify in game
+local ICON_FALLBACK = "Interface\\Icons\\Trade_BlackSmithing"
 
 local function updatePosition(button)
   local angle = math.rad(ns.db.minimap.angle or 215)
@@ -39,10 +42,16 @@ function M:Create()
   bg:SetPoint("TOPLEFT", 7, -5)
 
   local icon = b:CreateTexture(nil, "ARTWORK")
-  icon:SetTexture(ICON)
-  icon:SetSize(17, 17)
-  icon:SetPoint("TOPLEFT", 7, -6)
-  icon:SetTexCoord(0.05, 0.95, 0.05, 0.95)
+  if C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(ICON_ATLAS) then
+    icon:SetAtlas(ICON_ATLAS)
+    icon:SetSize(18, 23)
+    icon:SetPoint("CENTER", b, "TOPLEFT", 16, -15)
+  else
+    icon:SetTexture(ICON_FALLBACK)
+    icon:SetSize(17, 17)
+    icon:SetPoint("TOPLEFT", 7, -6)
+    icon:SetTexCoord(0.05, 0.95, 0.05, 0.95)
+  end
   b.icon = icon
 
   local border = b:CreateTexture(nil, "OVERLAY")
