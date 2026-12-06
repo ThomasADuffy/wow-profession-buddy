@@ -2,7 +2,7 @@
 local _, ns = ...
 
 local W, U = ns.Widgets, ns.Util
-local Tab = { profFilter = nil, sourceFilter = nil, query = "", selected = nil }
+local Tab = { allProfessions = false, sourceFilter = nil, query = "", selected = nil, worksWithoutGuide = true }
 
 local SOURCE_TYPES = { "trainer", "vendor", "drop", "quest", "other" }
 local SOURCE_LABEL = { trainer = "Trainer", vendor = "Vendor", drop = "Drop", quest = "Quest", other = "Other" }
@@ -33,9 +33,7 @@ function Tab:Create(panel)
   self.search = search
 
   local profBtn = W.Button(panel, "", 140, 20, function()
-    local ids = {}
-    for _, p in ipairs(ns.Data:All()) do ids[#ids + 1] = p.skillLine end
-    Tab.profFilter = cycle(ids, Tab.profFilter)
+    Tab.allProfessions = not Tab.allProfessions
     Tab:Refresh()
   end)
   profBtn:SetPoint("LEFT", search, "RIGHT", 10, 0)
@@ -146,19 +144,21 @@ function Tab:ShowDetail(recipe)
   }
   for _, s in ipairs(recipe.sources or {}) do
     local label = SOURCE_LABEL[s.type] or s.type
-    local text
-    if s.type == "trainer" then
-      text = string.format("%s: %s trainer", label, s.rank or "any")
+    if s.npc then
+      lines[#lines + 1] = W.NPCLine(s.npc, s.zone, {
+        indent = 1, faction = s.faction, cost = s.cost,
+        prefix = U.Color("note", label .. ": "),
+        suffix = s.note and U.Color("note", " (" .. s.note .. ")") or nil,
+      })
     else
-      text = label .. ": " .. (s.npc or "") .. (s.zone and (" - " .. s.zone) or "")
+      local text
+      if s.type == "trainer" then
+        text = string.format("%s: %s trainer (see Training tab)", label, s.rank or "any")
+      else
+        text = label .. (s.note and (": " .. s.note) or "")
+      end
+      lines[#lines + 1] = { indent = 1, wrap = true, text = text, right = s.cost and U.Money(s.cost) or nil }
     end
-    if s.faction and s.faction ~= "Both" then text = text .. U.Color("note", " [" .. s.faction .. "]") end
-    if s.note then text = text .. U.Color("note", " (" .. s.note .. ")") end
-    lines[#lines + 1] = {
-      indent = 1, wrap = true,
-      text = U.FactionOK(s.faction) and text or U.Color("done", text),
-      right = s.cost and U.Money(s.cost) or nil,
-    }
   end
   if recipe.note then
     lines[#lines + 1] = { wrap = true, text = U.Color("orange", recipe.note) }
@@ -200,17 +200,14 @@ function Tab:ShowDetail(recipe)
 end
 
 function Tab:Refresh()
-  local profName = "All professions"
-  if self.profFilter then
-    local p = ns.Data:Get(self.profFilter)
-    profName = p and p.name or profName
-  end
-  self.profBtn:SetText(profName)
+  local current = ns.UI:GetProfession()
+  local filter = (not self.allProfessions and current) and current.skillLine or nil
+  self.profBtn:SetText(filter and ("Only " .. current.name) or "All professions")
   self.srcBtn:SetText(self.sourceFilter and SOURCE_LABEL[self.sourceFilter] or "All sources")
 
   local results = {}
   for _, recipe in ipairs(ns.Data:AllRecipes()) do
-    if (not self.profFilter or recipe.profession.skillLine == self.profFilter)
+    if (not filter or recipe.profession.skillLine == filter)
       and sourceMatches(recipe, self.sourceFilter)
       and textMatches(recipe, self.query) then
       results[#results + 1] = recipe
@@ -249,4 +246,4 @@ function Tab:Refresh()
   end
 end
 
-ns.UI:RegisterTab("recipes", "Recipes", Tab, false)
+ns.UI:RegisterTab("recipes", "Recipes", Tab)

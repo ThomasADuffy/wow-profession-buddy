@@ -20,8 +20,22 @@ Core\Route.lua
 
 Data\Registry.lua
 Data\Alchemy.lua
+Data\Blacksmithing.lua
+Data\Cooking.lua
+Data\Enchanting.lua
+Data\Engineering.lua
+Data\FirstAid.lua
+Data\Fishing.lua
+Data\Herbalism.lua
+Data\Leatherworking.lua
+Data\Lockpicking.lua
+Data\Mining.lua
+Data\Skinning.lua
+Data\Tailoring.lua
 
 UI\Widgets.lua
+UI\Settings.lua
+UI\MinimapButton.lua
 UI\MainFrame.lua
 UI\LevelingTab.lua
 UI\TrainingTab.lua

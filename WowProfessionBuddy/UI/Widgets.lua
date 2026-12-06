@@ -69,6 +69,36 @@ function W.Label(parent, font, text)
   return fs
 end
 
+-- NPC line (trainer / vendor / quest giver): shows zone + coordinates; click sets a map pin.
+-- opts = { indent?, faction?, prefix?, suffix?, cost? }
+function W.NPCLine(npc, zone, opts)
+  opts = opts or {}
+  local U = ns.Util
+  local loc = ns.Data:Location(npc)
+  local text = (opts.prefix or "") .. npc
+  if opts.faction and opts.faction ~= "Both" then
+    text = text .. U.Color("note", " [" .. opts.faction .. "]")
+  end
+  text = text .. (opts.suffix or "")
+  if not U.FactionOK(opts.faction) then text = U.Color("done", text) end
+  local right = U.LocationRight(zone or "", loc)
+  if opts.cost then right = right .. "  " .. U.Money(opts.cost) end
+
+  local tipLines = { npc, zone }
+  if loc then
+    tipLines[#tipLines + 1] = "|cff66bbffCoordinates " .. U.CoordText(loc) .. "|r"
+    tipLines[#tipLines + 1] = "Click to put a pin on your map."
+  end
+  return {
+    indent = opts.indent,
+    icon = loc and "Interface\\Icons\\INV_Misc_Map_01" or nil,
+    text = text,
+    right = right,
+    tooltip = { kind = "text", lines = tipLines },
+    onClick = loc and function() U.SetWaypoint(loc, npc) end or nil,
+  }
+end
+
 -- Scrolling line list ----------------------------------------------------------
 -- line data: { text, right?, icon?, indent?, tooltip?, onClick?, highlight?, header?, wrap? }
 local function createLine(content)

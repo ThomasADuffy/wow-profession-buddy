@@ -67,6 +67,53 @@ ns.Data:Register({
     { rank = "Artisan", name = "Kylanna Windwhisper", zone = "Feralas (Feathermoon Stronghold)", faction = "Alliance" },
   },
 
+  -- Map locations (uiMapID, x, y), from the map pins on the guide's trainer and NPC pages.
+  npcs = {
+    -- Trainers
+    ["Whuut"]                     = { map = 1454, x = 55.8, y = 33.1 },
+    ["Kray"]                      = { map = 1456, x = 46.8, y = 34.4 },
+    ["Doctor Martin Felben"]      = { map = 1458, x = 46.7, y = 74.5 },
+    ["Miao'zan"]                  = { map = 1411, x = 55.4, y = 74.0 },
+    ["Master Mycologist Shurome"] = { map = 1448, x = 51.5, y = 82.0 },
+    ["Carolai Anise"]             = { map = 1420, x = 59.5, y = 52.2 },
+    ["Iaadaria Bitterwind"]       = { map = 2521, x = 66.3, y = 79.5 },
+    ["Nyassa Swiftdraught"]       = { map = 2521, x = 43.7, y = 43.4 },
+    ["Valiena Swiftgale"]         = { map = 2521, x = 59.2, y = 76.2 },
+    ["Milla Fairancora"]          = { map = 1457, x = 55.3, y = 22.8 },
+    ["Vosur Brakthel"]            = { map = 1455, x = 66.5, y = 55.4 },
+    ["Tel'Athir"]                 = { map = 1453, x = 55.6, y = 85.6 },
+    ["Linzy Blackbolt"]           = { map = 1416, x = 18.6, y = 62.4 }, -- Dalaran, on the Alterac Mountains map
+    ["Alchemist Mallory"]         = { map = 1429, x = 39.9, y = 48.3 },
+    ["Cyndra Kindwhisper"]        = { map = 1438, x = 57.6, y = 60.7 },
+    ["Ghak Healtouch"]            = { map = 1432, x = 37.0, y = 49.3 },
+    ["Yelmak"]                    = { map = 1454, x = 56.7, y = 33.0 },
+    ["Bena Winterhoof"]           = { map = 1456, x = 46.6, y = 33.2 },
+    ["Doctor Marsh"]              = { map = 1458, x = 51.3, y = 74.1 },
+    ["Serge Hinott"]              = { map = 1424, x = 61.6, y = 19.2 },
+    ["Jaxin Chong"]               = { map = 1434, x = 28.1, y = 78.0 },
+    ["Sylvanna Forestmoon"]       = { map = 1457, x = 56.1, y = 24.1 },
+    ["Tally Berryfizz"]           = { map = 1455, x = 66.6, y = 55.3 },
+    ["Lilyssia Nightbreeze"]      = { map = 1453, x = 55.7, y = 86.1 },
+    ["Kylanna"]                   = { map = 1440, x = 50.8, y = 67.1 },
+    ["Alchemist Narett"]          = { map = 1445, x = 64.0, y = 47.7 },
+    ["Doctor Herbert Halsey"]     = { map = 1458, x = 47.9, y = 73.1 },
+    ["Ainethil"]                  = { map = 1457, x = 54.9, y = 24.0 },
+    ["Rogvar"]                    = { map = 1435, x = 48.5, y = 55.8 },
+    ["Kylanna Windwhisper"]       = { map = 1444, x = 32.6, y = 43.8 },
+    -- Recipe vendors
+    ["Alchemist Pestlezugg"]      = { map = 1446, x = 50.9, y = 27.0 },
+    ["Glyx Brewright"]            = { map = 1434, x = 28.1, y = 78.0 },
+    ["Logannas"]                  = { map = 1444, x = 32.6, y = 44.0 },
+    ["Bronk"]                     = { map = 1444, x = 76.1, y = 43.3 },
+    ["Kor'geld"]                  = { map = 1454, x = 55.9, y = 33.6 },
+    ["Soolie Berryfizz"]          = { map = 1455, x = 66.5, y = 55.0 },
+    ["Algernon"]                  = { map = 1458, x = 51.8, y = 74.5 },
+    ["Ulthir"]                    = { map = 1457, x = 56.0, y = 24.5 },
+    ["Hagrus"]                    = { map = 1454, x = 46.0, y = 45.9 },
+    ["Ranik"]                     = { map = 1413, x = 61.9, y = 38.7 },
+    ["Xandar Goodbeard"]          = { map = 1432, x = 82.6, y = 63.3 },
+  },
+
   recipes = {
     { spell = 1245250, name = "Elixir of Minor Force", skill = 1, -- Forever-specific spell id; verify
       reagents = { R(765, "Silverleaf", 1), V(VIAL, "Empty Vial", 1) },

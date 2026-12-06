@@ -2,11 +2,15 @@
 local _, ns = ...
 
 local W, U = ns.Widgets, ns.Util
-local Tab = { showAllFactions = false }
+local Tab = {}
 
 function Tab:Create(panel)
+  local hint = W.Label(panel, "GameFontDisableSmall", "Click a trainer or vendor to pin it on your map.")
+  hint:SetPoint("TOPLEFT", 2, -4)
+
   local toggle = W.Button(panel, "Show other faction", 150, 20, function()
-    Tab.showAllFactions = not Tab.showAllFactions
+    ns.db.showOtherFaction = not ns.db.showOtherFaction
+    ns.Settings:Refresh()
     ns.UI:Refresh()
   end)
   toggle:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -24, 0)
@@ -19,7 +23,7 @@ function Tab:Create(panel)
 end
 
 local function rankStatus(rank, skill, maxSkill)
-  if maxSkill >= rank.max then return "done", U.Color("ok", "Learned") end
+  if maxSkill >= rank.max or ns.Route.RankQuestDone(rank) then return "done", U.Color("ok", "Learned") end
   local skillOK = skill >= rank.reqSkill
   local levelOK = U.PlayerLevel() >= rank.reqLevel
   if skillOK and levelOK then return "available", U.Color("current", "Ready to train") end
@@ -30,7 +34,8 @@ local function rankStatus(rank, skill, maxSkill)
 end
 
 function Tab:Refresh()
-  self.toggle:SetText(self.showAllFactions and "Hide other faction" or "Show other faction")
+  local showAll = ns.db.showOtherFaction
+  self.toggle:SetText(showAll and "Hide other faction" or "Show other faction")
   local prof = ns.UI:GetProfession()
   if not prof then W.SetLines(self.list, {}) return end
   local skill, maxSkill = ns.Professions:Get(prof)
@@ -46,19 +51,25 @@ function Tab:Refresh()
       right = statusText,
       highlight = status == "available",
     }
+    local how = rank.via == "book" and "Learned from a book. " or (rank.via == "quest" and "Learned from a quest. " or "")
     lines[#lines + 1] = {
       indent = 2,
-      text = U.Color("note", string.format("Requires skill %d, character level %d. Cost %s",
-        rank.reqSkill, rank.reqLevel, U.Money(rank.cost))),
+      text = U.Color("note", string.format("%sRequires skill %d, character level %d.%s", how,
+        rank.reqSkill, rank.reqLevel, rank.cost and (" Cost " .. U.Money(rank.cost)) or "")),
     }
-    if status ~= "done" or self.showAllFactions then
-      for _, t in ipairs(ns.Route.TrainersFor(prof, rank.name, self.showAllFactions)) do
-        local fac = t.faction == "Both" and "" or U.Color("note", " [" .. t.faction .. "]")
-        lines[#lines + 1] = {
-          indent = 2,
-          text = t.name .. fac,
-          right = U.Color("note", t.zone),
-        }
+    if rank.item and status ~= "done" then
+      lines[#lines + 1] = {
+        indent = 2, icon = U.GetItemIcon(rank.item),
+        text = U.Color("blue", "Book: ") .. (rank.itemName or ("item " .. rank.item)),
+        tooltip = { kind = "item", id = rank.item },
+      }
+    end
+    if rank.note and status ~= "done" then
+      lines[#lines + 1] = { indent = 2, wrap = true, text = U.Color("note", rank.note) }
+    end
+    if status ~= "done" then
+      for _, t in ipairs(ns.Route.TrainersFor(prof, rank.name, showAll)) do
+        lines[#lines + 1] = W.NPCLine(t.name, t.zone, { indent = 2, faction = t.faction })
       end
     end
     lines[#lines + 1] = { spacer = 6 }
@@ -82,12 +93,13 @@ function Tab:Refresh()
       }
       if recipe and not known then
         for _, s in ipairs(recipe.sources or {}) do
-          if s.type == "vendor" and (self.showAllFactions or U.FactionOK(s.faction)) then
-            lines[#lines + 1] = {
-              indent = 2,
-              text = s.npc .. (s.note and U.Color("note", " - " .. s.note) or ""),
-              right = U.Color("note", s.zone .. (s.cost and ("  " .. U.Money(s.cost)) or "")),
-            }
+          if s.type == "vendor" and (showAll or U.FactionOK(s.faction)) then
+            lines[#lines + 1] = W.NPCLine(s.npc, s.zone, {
+              indent = 2, faction = s.faction, cost = s.cost,
+              suffix = s.note and U.Color("note", " - " .. s.note) or nil,
+            })
+          elseif s.type == "other" and s.note then
+            lines[#lines + 1] = { indent = 2, text = U.Color("note", s.note) }
           end
         end
       end
@@ -99,7 +111,7 @@ function Tab:Refresh()
     lines[#lines + 1] = { spacer = 6 }
     lines[#lines + 1] = { header = true, text = "Quests" }
     for _, q in ipairs(prof.quests) do
-      if self.showAllFactions or U.FactionOK(q.faction) then
+      if showAll or U.FactionOK(q.faction) then
         local done = q.id and C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
           and C_QuestLog.IsQuestFlaggedCompleted(q.id)
         lines[#lines + 1] = {
@@ -108,11 +120,11 @@ function Tab:Refresh()
           right = done and U.Color("ok", "Done")
             or U.Color("note", (q.reqSkill and ("skill " .. q.reqSkill .. " ") or "") .. (q.reqLevel and ("lvl " .. q.reqLevel) or "")),
         }
-        if not done and (q.npc or q.note) then
-          lines[#lines + 1] = {
-            indent = 2, wrap = true,
-            text = U.Color("note", (q.npc and (q.npc .. (q.zone and (" (" .. q.zone .. ")") or "") .. ". ") or "") .. (q.note or "")),
-          }
+        if not done and q.npc then
+          lines[#lines + 1] = W.NPCLine(q.npc, q.zone, { indent = 2, faction = q.faction, prefix = U.Color("note", "From ") })
+        end
+        if not done and q.note then
+          lines[#lines + 1] = { indent = 2, wrap = true, text = U.Color("note", q.note) }
         end
       end
     end
@@ -121,4 +133,4 @@ function Tab:Refresh()
   W.SetLines(self.list, lines)
 end
 
-ns.UI:RegisterTab("training", "Training", Tab, true)
+ns.UI:RegisterTab("training", "Training", Tab)

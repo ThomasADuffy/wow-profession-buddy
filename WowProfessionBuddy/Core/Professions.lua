@@ -7,9 +7,9 @@ ns.Professions = P
 -- [skillLine or name] = { name, skill, maxSkill, skillLine }
 P.player = {}
 
-local function record(name, skill, maxSkill, skillLine)
+local function record(name, skill, maxSkill, skillLine, icon)
   if not name then return end
-  local entry = { name = name, skill = skill or 0, maxSkill = maxSkill or 0, skillLine = skillLine }
+  local entry = { name = name, skill = skill or 0, maxSkill = maxSkill or 0, skillLine = skillLine, icon = icon }
   P.player[name] = entry
   if skillLine then P.player[skillLine] = entry end
 end
@@ -22,8 +22,8 @@ function P:Scan()
     local a, b, c, d, e = GetProfessions()
     for _, index in ipairs({ a or false, b or false, c or false, d or false, e or false }) do
       if index then
-        local name, _, rank, maxRank, _, _, skillLine = GetProfessionInfo(index)
-        record(name, rank, maxRank, skillLine)
+        local name, icon, rank, maxRank, _, _, skillLine = GetProfessionInfo(index)
+        record(name, rank, maxRank, skillLine, icon)
       end
     end
   end

@@ -15,35 +15,31 @@ local STATUS_MARK = {
 }
 
 function Tab:Create(panel)
-  local header = W.Label(panel, "GameFontNormalLarge")
-  header:SetPoint("TOPLEFT", 2, -2)
-  self.header = header
+  local routeTitle = W.Label(panel, "GameFontNormal", "Route 1-300")
+  routeTitle:SetPoint("TOPLEFT", 2, 0)
 
-  local bar = CreateFrame("StatusBar", nil, panel)
-  bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-  bar:SetStatusBarColor(0.2, 0.6, 1)
-  bar:SetHeight(14)
-  bar:SetPoint("TOPLEFT", 2, -24)
-  bar:SetPoint("TOPRIGHT", -2, -24)
-  bar:SetMinMaxValues(0, 300)
-  local barBg = bar:CreateTexture(nil, "BACKGROUND")
-  barBg:SetAllPoints()
-  barBg:SetColorTexture(0, 0, 0, 0.5)
-  bar.text = W.Label(bar, "GameFontHighlightSmall")
-  bar.text:SetPoint("CENTER")
-  self.bar = bar
-
-  local shopTitle = W.Label(panel, "GameFontNormal", "Materials still needed")
-  shopTitle:SetPoint("TOPLEFT", panel, "TOPRIGHT", -SHOP_W, -44)
-  self.shopTitle = shopTitle
+  local hint = W.Label(panel, "GameFontDisableSmall", "Click a step to show its materials; click an NPC to pin it on your map.")
+  hint:SetPoint("LEFT", routeTitle, "RIGHT", 10, 0)
+  hint:SetPoint("RIGHT", panel, "RIGHT", -SHOP_W - 34, 0)
+  hint:SetWordWrap(false)
 
   local route = W.CreateScrollList(panel)
-  route:SetPoint("TOPLEFT", 0, -44)
-  route:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -SHOP_W - 30, 0)
+  route:SetPoint("TOPLEFT", 0, -20)
+  route:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -SHOP_W - 34, 0)
   self.route = route
 
+  -- Right column: shopping list on a slightly darker strip
+  local strip = panel:CreateTexture(nil, "BACKGROUND")
+  strip:SetPoint("TOPLEFT", panel, "TOPRIGHT", -SHOP_W - 8, 0)
+  strip:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", 0, 0)
+  strip:SetColorTexture(0, 0, 0, 0.3)
+
+  local shopTitle = W.Label(panel, "GameFontNormal", "Shopping list")
+  shopTitle:SetPoint("TOPLEFT", panel, "TOPRIGHT", -SHOP_W, 0)
+  self.shopTitle = shopTitle
+
   local shop = W.CreateScrollList(panel)
-  shop:SetPoint("TOPLEFT", panel, "TOPRIGHT", -SHOP_W, -62)
+  shop:SetPoint("TOPLEFT", panel, "TOPRIGHT", -SHOP_W, -20)
   shop:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -24, 0)
   self.shop = shop
 end
@@ -68,17 +64,27 @@ local function reagentLines(lines, recipe, crafts, indent)
   end
 end
 
-local function trainersText(prof, rank)
-  local names = {}
-  for _, t in ipairs(ns.Route.TrainersFor(prof, rank)) do
-    names[#names + 1] = t.name .. " (" .. t.zone .. ")"
+local function trainerLines(lines, prof, rank, indent)
+  local list = ns.Route.TrainersFor(prof, rank, ns.db.showOtherFaction)
+  if #list == 0 then
+    lines[#lines + 1] = { indent = indent, text = U.Color("note", "Trainers: see the Training tab.") }
+    return
   end
-  return #names > 0 and table.concat(names, ", ") or "see Training tab"
+  for _, t in ipairs(list) do
+    lines[#lines + 1] = W.NPCLine(t.name, t.zone, { indent = indent, faction = t.faction })
+  end
 end
 
 local function isExpanded(step, status)
   if expanded[step] ~= nil then return expanded[step] end
-  return status == "current"
+  return status == "current" or status == "available"
+end
+
+local function toggler(step, open)
+  return function()
+    expanded[step] = not open
+    ns.UI:Refresh()
+  end
 end
 
 function Tab:BuildRouteLines(prof, rows, skill)
@@ -87,28 +93,25 @@ function Tab:BuildRouteLines(prof, rows, skill)
     local step, status = row.step, row.status
     local mark = STATUS_MARK[status] or ""
     local colorKey = (status == "done") and "done" or (status == "current" and "current" or "white")
+    local open = status ~= "done" and isExpanded(step, status)
 
     if step.type == "craft" then
       local recipe = prof.recipeBySpell[step.spell] or { name = "Spell " .. tostring(step.spell) }
       local range = string.format("%d-%d", step.from, step.to)
-      local label = string.format("%s  %s x%d", range, recipe.name, step.count)
+      local label = string.format("%s  %s x%d%s", range, recipe.name, step.count, step.optional and " (optional)" or "")
       local right
       if status ~= "done" and row.remaining > 0 then
         right = U.Color(status == "current" and "current" or "note", row.remaining .. " left")
       end
-      local open = isExpanded(step, status)
       lines[#lines + 1] = {
         text = mark .. U.Color(colorKey, label),
         right = right,
         icon = (recipe.item and U.GetItemIcon(recipe.item)) or U.GetSpellIcon(step.spell),
         highlight = status == "current",
         tooltip = recipe.item and { kind = "item", id = recipe.item } or { kind = "spell", id = step.spell },
-        onClick = function()
-          expanded[step] = not open
-          ns.UI:Refresh()
-        end,
+        onClick = toggler(step, open),
       }
-      if open and status ~= "done" then
+      if open then
         reagentLines(lines, recipe, math.max(row.remaining, 0), 2)
       end
       if step.note and status ~= "done" then
@@ -119,34 +122,53 @@ function Tab:BuildRouteLines(prof, rows, skill)
       end
 
     elseif step.type == "train" then
-      local rank
-      for _, r in ipairs(prof.ranks) do if r.name == step.rank then rank = r end end
-      local reqs = string.format("skill %d, level %d, %s", step.at, step.reqLevel or 1, U.Money(step.cost))
+      local rank = ns.Route.GetRank(prof, step.rank)
+      local costText = step.cost and (", " .. U.Money(step.cost)) or ""
+      local reqs = string.format("skill %d, level %d%s", step.at, step.reqLevel or 1, costText)
       local levelOK = U.PlayerLevel() >= (step.reqLevel or 0)
-      local label = string.format("Train %s (%d-%d)", step.rank, rank and rank.min or 0, rank and rank.max or 0)
+      local verb = (rank and rank.via == "book") and "Learn" or ((rank and rank.via == "quest") and "Quest for" or "Train")
+      local label = string.format("%s %s (%d-%d)", verb, step.rank, rank and rank.min or 0, rank and rank.max or 0)
       lines[#lines + 1] = {
         text = mark .. U.Color(status == "done" and "done" or "orange", label),
         right = status ~= "done" and U.Color(levelOK and "note" or "bad", reqs) or nil,
-        icon = "Interface\\Icons\\INV_Misc_Book_11",
+        icon = (rank and rank.item and U.GetItemIcon(rank.item)) or "Interface\Icons\INV_Misc_Book_11",
         highlight = status == "available",
-        tooltip = { kind = "text", lines = { "Train " .. step.rank, "Requires " .. reqs, "Trainers: " .. trainersText(prof, step.rank) } },
+        tooltip = (rank and rank.item) and { kind = "item", id = rank.item }
+          or { kind = "text", lines = { label, "Requires " .. reqs, "Click to show where." } },
+        onClick = status ~= "done" and toggler(step, open) or nil,
       }
-      if status ~= "done" then
-        lines[#lines + 1] = { indent = 2, wrap = true, text = U.Color("note", "Trainers: " .. trainersText(prof, step.rank)) }
+      if open then
+        if rank and rank.note then
+          lines[#lines + 1] = { indent = 2, wrap = true, text = U.Color("note", rank.note) }
+        end
+        trainerLines(lines, prof, step.rank, 2)
+      end
+      if step.note and status ~= "done" then
+        lines[#lines + 1] = { indent = 2, wrap = true, text = U.Color("note", step.note) }
+      end
+
+    elseif step.type == "gather" then
+      local label = string.format("%d-%d  %s%s", step.from, step.to, step.zone, step.optional and " (optional)" or "")
+      lines[#lines + 1] = {
+        text = mark .. U.Color(colorKey, label),
+        right = step.level and U.Color("note", step.level) or nil,
+        icon = prof.icon,
+        highlight = status == "current",
+        tooltip = { kind = "text", lines = { label, step.text } },
+        onClick = status ~= "done" and toggler(step, open) or nil,
+      }
+      if open then
+        lines[#lines + 1] = { indent = 2, wrap = true, text = U.Color("white", step.text) }
+        if step.note then
+          lines[#lines + 1] = { indent = 2, wrap = true, text = U.Color("note", step.note) }
+        end
+      end
+      if step.alt and status ~= "done" then
+        lines[#lines + 1] = { indent = 2, wrap = true, text = U.Color("blue", "Alternative: ") .. U.Color("note", step.alt) }
       end
 
     elseif step.type == "recipe" then
       local recipe = step.spell and prof.recipeBySpell[step.spell]
-      local where = ""
-      if recipe and recipe.sources then
-        local parts = {}
-        for _, s in ipairs(recipe.sources) do
-          if s.type == "vendor" and U.FactionOK(s.faction) then
-            parts[#parts + 1] = s.npc .. " (" .. s.zone .. ")" .. (s.cost and (" " .. U.Money(s.cost)) or "")
-          end
-        end
-        where = table.concat(parts, ", ")
-      end
       local label = string.format("Buy %s%s", step.name, step.optional and " (optional)" or "")
       lines[#lines + 1] = {
         text = mark .. U.Color(status == "done" and "done" or "blue", label),
@@ -154,14 +176,21 @@ function Tab:BuildRouteLines(prof, rows, skill)
         icon = U.GetItemIcon(step.recipeItem),
         highlight = status == "available" and not step.optional,
         tooltip = { kind = "item", id = step.recipeItem },
+        onClick = status ~= "done" and toggler(step, open) or nil,
       }
-      if status ~= "done" then
-        if where ~= "" then
-          lines[#lines + 1] = { indent = 2, wrap = true, text = U.Color("note", "Sold by: " .. where) }
+      if open then
+        for _, s in ipairs(recipe and recipe.sources or {}) do
+          if s.type == "vendor" and (ns.db.showOtherFaction or U.FactionOK(s.faction)) then
+            lines[#lines + 1] = W.NPCLine(s.npc, s.zone, {
+              indent = 2, faction = s.faction, cost = s.cost,
+              prefix = U.Color("note", "Sold by "),
+              suffix = s.note and U.Color("note", " - " .. s.note) or nil,
+            })
+          end
         end
-        if step.note then
-          lines[#lines + 1] = { indent = 2, wrap = true, text = U.Color("note", step.note) }
-        end
+      end
+      if step.note and status ~= "done" then
+        lines[#lines + 1] = { indent = 2, wrap = true, text = U.Color("note", step.note) }
       end
 
     elseif step.type == "note" then
@@ -173,34 +202,35 @@ end
 
 function Tab:Refresh()
   local prof = ns.UI:GetProfession()
-  if not prof then
-    self.header:SetText("No profession data loaded.")
-    W.SetLines(self.route, {})
-    W.SetLines(self.shop, {})
-    return
-  end
+  if not prof then return end
 
-  local skill, maxSkill, has = ns.Professions:Get(prof)
-  self.header:SetText(prof.name .. (has and "" or U.Color("note", "  (not learned on this character)")))
-  self.bar:SetValue(skill)
-  self.bar.text:SetText(string.format("%d / %d  (cap %d)", skill, 300, maxSkill))
+  local skill, maxSkill = ns.Professions:Get(prof)
 
   local rows, shopping = ns.Route.Evaluate(prof, skill, maxSkill)
   W.SetLines(self.route, self:BuildRouteLines(prof, rows, skill))
 
   local shopLines = {}
+  local toolsHeader = false
   for _, e in ipairs(shopping) do
+    if e.tool and not toolsHeader then
+      shopLines[#shopLines + 1] = { header = true, text = "Tools" }
+      toolsHeader = true
+    elseif not e.tool and toolsHeader then
+      shopLines[#shopLines + 1] = { header = true, text = "Materials" }
+      toolsHeader = false
+    end
+    local tip = { kind = "item", id = e.id, lines = e.note and { e.note } or nil }
     shopLines[#shopLines + 1] = {
       icon = U.GetItemIcon(e.id),
-      text = e.name .. (e.vendor and U.Color("note", " (vendor)") or ""),
+      text = e.name .. (e.vendor and U.Color("note", " (vendor)") or (e.crafted and U.Color("note", " (craft it)") or "")),
       right = haveNeed(e.have, e.need),
-      tooltip = { kind = "item", id = e.id },
+      tooltip = tip,
     }
   end
   if #shopLines == 0 then
-    shopLines[1] = { text = U.Color("ok", "Nothing left to gather!") }
+    shopLines[1] = { text = U.Color("ok", prof.gathering and "No materials needed." or "Nothing left to gather!") }
   end
   W.SetLines(self.shop, shopLines)
 end
 
-ns.UI:RegisterTab("leveling", "Leveling", Tab, true)
+ns.UI:RegisterTab("leveling", "Leveling", Tab)

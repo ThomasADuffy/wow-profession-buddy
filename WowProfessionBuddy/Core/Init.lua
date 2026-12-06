@@ -5,7 +5,11 @@ ns.name = addonName
 ns.title = "Profession Buddy"
 
 local accountDefaults = {
-  window = { w = 760, h = 520, minimized = false, tab = "leveling" },
+  window = { w = 900, h = 580, minimized = false, tab = "leveling" },
+  minimap = { hide = false, angle = 215 },
+  lockWindow = false,
+  useTomTom = true,
+  showOtherFaction = false,
 }
 local charDefaults = {
   selectedProfession = nil, -- skillLine id
@@ -62,6 +66,8 @@ end
 
 function events:PLAYER_LOGIN()
   ns.Professions:Scan()
+  ns.Minimap:Create()
+  ns.Settings:Register()
 end
 
 function events:SKILL_LINES_CHANGED()
@@ -96,36 +102,66 @@ for _, e in ipairs({
   safeRegister(events, e)
 end
 
+-- Shared actions (slash commands, settings panel, minimap menu) ---------------
+function ns:ResetWindow()
+  ns.db.window = nil
+  applyDefaults(ns.db, accountDefaults)
+  ns.UI:ResetPosition()
+  ns:Print("Window position and size reset.")
+end
+
+function ns:Rescan()
+  ns.Professions:Scan()
+  ns.Professions:ScanKnownRecipes()
+  ns:RequestRefresh()
+  ns:Print("Professions rescanned. Open each profession window once to update known recipes.")
+end
+
+function ns:ResetSettings()
+  for k in pairs(accountDefaults) do ns.db[k] = nil end
+  applyDefaults(ns.db, accountDefaults)
+  ns.Minimap:Update()
+  ns.UI:ResetPosition()
+  ns.Settings:Refresh()
+  ns:Print("Settings reset to defaults.")
+end
+
 -- Slash commands ------------------------------------------------------------
 SLASH_WOWPROFESSIONBUDDY1 = "/pb"
 SLASH_WOWPROFESSIONBUDDY2 = "/profbuddy"
 SlashCmdList.WOWPROFESSIONBUDDY = function(msg)
   local cmd = (msg or ""):match("^(%S*)"):lower()
   if cmd == "reset" then
-    ns.db.window = nil
-    applyDefaults(ns.db, accountDefaults)
-    ns.UI:ResetPosition()
-    ns:Print("Window position reset.")
+    ns:ResetWindow()
   elseif cmd == "scan" then
-    ns.Professions:Scan()
-    ns:RequestRefresh()
-    ns:Print("Professions rescanned.")
+    ns:Rescan()
+  elseif cmd == "config" or cmd == "settings" or cmd == "options" then
+    ns.Settings:Open()
+  elseif cmd == "minimap" then
+    ns.Minimap:SetShown(ns.db.minimap.hide)
+    ns:Print("Minimap button " .. (ns.db.minimap.hide and "hidden" or "shown") .. ".")
   elseif cmd == "help" then
-    ns:Print("/pb - toggle window, /pb reset - reset window, /pb scan - rescan professions")
+    ns:Print("/pb - toggle window, /pb config - settings, /pb minimap - show/hide minimap button, "
+      .. "/pb reset - reset window, /pb scan - rescan professions")
   else
     ns.UI:Toggle()
   end
 end
 
 -- Addon compartment (minimap addon menu) -------------------------------------
-function WowProfessionBuddy_OnAddonCompartmentClick()
-  ns.UI:Toggle()
+function WowProfessionBuddy_OnAddonCompartmentClick(_, buttonName)
+  if buttonName == "RightButton" then
+    ns.Settings:Open()
+  else
+    ns.UI:Toggle()
+  end
 end
 
 function WowProfessionBuddy_OnAddonCompartmentEnter(_, menuButtonFrame)
   GameTooltip:SetOwner(menuButtonFrame or UIParent, "ANCHOR_LEFT")
   GameTooltip:AddLine(ns.title)
-  GameTooltip:AddLine("Click to toggle the window.", 1, 1, 1)
+  GameTooltip:AddLine("Left-click: toggle the window", 1, 1, 1)
+  GameTooltip:AddLine("Right-click: settings", 1, 1, 1)
   GameTooltip:Show()
 end
 
