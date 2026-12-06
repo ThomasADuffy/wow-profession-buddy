@@ -33,6 +33,7 @@ Data\Lockpicking.lua
 Data\Mining.lua
 Data\Skinning.lua
 Data\Tailoring.lua
+Data\FishingCooking.lua
 
 UI\Widgets.lua
 UI\Settings.lua

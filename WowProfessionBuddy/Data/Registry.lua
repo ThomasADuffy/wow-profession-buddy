@@ -88,6 +88,41 @@ function D:CatalogEntry(skillLine)
   end
 end
 
+-- Alternative leveling routes. A profession's own `steps` is always the "standard" route; other
+-- routes (e.g. leveling Fishing and Cooking together) are added with AddRoute and may span several
+-- professions: each of their steps can carry prof = <skillLine> to say whose skill, recipes and
+-- ranks it uses (default: the profession the route is shown under).
+--   route = { key, name, desc?, steps, tools? }
+function D:AddRoute(skillLine, route)
+  local prof = self.professions[skillLine]
+  if not prof then return end
+  prof.routes = prof.routes or {}
+  prof.routes[#prof.routes + 1] = route
+end
+
+-- All routes for a profession, the standard one first.
+function D:Routes(prof)
+  prof.standardRoute = prof.standardRoute or { key = "standard", name = "Standard route", steps = prof.steps }
+  local list = { prof.standardRoute }
+  for _, r in ipairs(prof.routes or {}) do list[#list + 1] = r end
+  return list
+end
+
+-- The route the player picked for this profession (saved per character).
+function D:ActiveRoute(prof)
+  local routes = self:Routes(prof)
+  local key = ns.char and ns.char.routes and ns.char.routes[prof.skillLine]
+  for _, r in ipairs(routes) do
+    if r.key == key then return r end
+  end
+  return routes[1]
+end
+
+function D:SetActiveRoute(prof, key)
+  ns.char.routes = ns.char.routes or {}
+  ns.char.routes[prof.skillLine] = key
+end
+
 -- Map location of an NPC by name, or nil.
 function D:Location(npcName)
   return npcName and self.npcs[npcName]

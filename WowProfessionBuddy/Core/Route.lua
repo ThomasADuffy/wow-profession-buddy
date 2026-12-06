@@ -34,21 +34,35 @@ local function stepVisible(step)
   return U.FactionOK(step.faction) or ns.db.showOtherFaction
 end
 
+-- The profession a step belongs to (combined routes mix professions via step.prof = skillLine).
+function R.StepProf(prof, step)
+  return (step.prof and ns.Data:Get(step.prof)) or prof
+end
+
 -- Returns:
---   rows: list of { step, status = "done"|"current"|"available"|"todo", remaining = n }
+--   rows: list of { step, prof, status = "done"|"current"|"available"|"todo", remaining = n }
 --   shopping: list of { id, name, need, have, vendor, tool? } for all remaining crafts (tools first)
-function R.Evaluate(prof, skill, maxSkill)
+-- `route` defaults to the player's chosen route for this profession.
+function R.Evaluate(prof, skill, maxSkill, route)
   U = U or ns.Util
+  route = route or ns.Data:ActiveRoute(prof)
   local rows = {}
   local currentFound = false
   local need, order = {}, {}
+  local ownSkill, ownMax = skill, maxSkill
 
-  for _, step in ipairs(prof.steps) do
+  for _, step in ipairs(route.steps) do
     if stepVisible(step) then
-      local row = { step = step, status = "todo", remaining = 0 }
+      local sp = R.StepProf(prof, step)
+      if sp == prof then
+        skill, maxSkill = ownSkill, ownMax
+      else
+        skill, maxSkill = ns.Professions:Get(sp)
+      end
+      local row = { step = step, prof = sp, status = "todo", remaining = 0 }
 
       if step.type == "craft" then
-        local recipe = prof.recipeBySpell[step.spell]
+        local recipe = sp.recipeBySpell[step.spell]
         local rem = R.RemainingCrafts(step, skill)
         if step.once and recipe and recipe.item and U.GetItemCount(recipe.item) > 0 then
           rem = 0
@@ -81,7 +95,7 @@ function R.Evaluate(prof, skill, maxSkill)
         end
 
       elseif step.type == "train" then
-        local rank = R.GetRank(prof, step.rank)
+        local rank = R.GetRank(sp, step.rank)
         if (rank and maxSkill >= rank.max) or R.RankQuestDone(rank) then
           row.status = "done"
         elseif skill >= step.at and U.PlayerLevel() >= (step.reqLevel or 0) then
@@ -105,9 +119,11 @@ function R.Evaluate(prof, skill, maxSkill)
   end
 
   local shopping = {}
-  if skill < 300 then
-    for _, t in ipairs(prof.tools or {}) do
-      if U.FactionOK(t.faction) and (not t.from or skill >= t.from - 25) and (not t.to or skill < t.to) then
+  for _, t in ipairs(route.tools or prof.tools or {}) do
+    local tskill = ownSkill
+    if t.prof and t.prof ~= prof.skillLine then tskill = ns.Professions:Get(R.StepProf(prof, t)) end
+    if tskill < 300 then
+      if U.FactionOK(t.faction) and (not t.from or tskill >= t.from - 25) and (not t.to or tskill < t.to) then
         shopping[#shopping + 1] = { id = t.id, name = t.name, need = t.n or 1, have = U.GetItemCount(t.id),
           vendor = t.vendor, crafted = t.crafted, tool = true, note = t.note }
       end

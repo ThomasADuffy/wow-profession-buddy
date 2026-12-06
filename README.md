@@ -4,7 +4,7 @@ In-game profession leveling companion for **WoW Forever**.
 
 A journal-style window: your professions on the left, a page per profession on the right with your skill and next step, and three tabs:
 
-- **Leveling**: a single 1-300 route per profession, including when to train each rank and which recipes to buy, with your current step highlighted, crafts left, and materials (have / need, counting bags + bank).
+- **Leveling**: a 1-300 route per profession (Cooking and Fishing can switch to a combined "Fishing + Cooking together" route), including when to train each rank and which recipes to buy, with your current step highlighted, crafts left, and materials (have / need, counting bags + bank).
 - **Training**: rank-ups with requirements and trainers for your faction, recipes to buy and where, and profession quests.
 - **Recipes**: search every recipe by name, reagent, vendor or zone; see its sources and the recipe + crafted item tooltips side by side.
 
@@ -32,7 +32,7 @@ Item, spell, NPC and quest IDs come from the [Wowhead Forever](https://www.wowhe
 
 ## Status
 
-Early development (beta). Guides for all twelve professions (Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring, Mining, Herbalism, Skinning, First Aid, Cooking, Fishing) plus Lockpicking for rogues. Values the guides don't state are marked `-- verify` in the data files and still need checking in game.
+Early development (beta). Guides for all twelve professions (Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring, Mining, Herbalism, Skinning, First Aid, Cooking, Fishing) plus Lockpicking for rogues, and a combined Fishing + Cooking route. Values the guides don't state are marked `-- verify` in the data files and still need checking in game.
 
 ## Development
 

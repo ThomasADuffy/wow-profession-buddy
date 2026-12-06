@@ -484,9 +484,10 @@ local function nextStepText(prof, skill, maxSkill)
   for _, row in ipairs(rows) do
     local step = row.step
     if row.status == "available" and step.type == "train" then
-      return U.Color("orange", "Train " .. step.rank .. " now")
+      local other = row.prof and row.prof ~= prof and (" " .. row.prof.name) or ""
+      return U.Color("orange", "Train " .. step.rank .. other .. " now")
     elseif row.status == "current" and step.type == "craft" then
-      local recipe = prof.recipeBySpell[step.spell]
+      local recipe = (row.prof or prof).recipeBySpell[step.spell]
       return string.format("Next: craft %s x%d", recipe and recipe.name or "?", row.remaining)
     elseif row.status == "current" and step.type == "gather" then
       return string.format("Next: %s (until %d)", step.zone, step.to)

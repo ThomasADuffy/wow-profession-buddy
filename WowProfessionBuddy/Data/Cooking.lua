@@ -223,7 +223,7 @@ ns.Data:Register({
     { spell = 18238, name = "Spotted Yellowtail", item = 6887, skill = 225, recipeItem = 13939, -- verify item
       reagents = { R(4603, "Raw Spotted Yellowtail", 1) },
       sources = sold(nil, { { "Gikkix", "Tanaris (Steamwheedle Port)", "Both" } }) },
-    { spell = 18241, name = "Filet of Redgill", item = 13930, skill = 225, recipeItem = 13940, -- verify item, recipe
+    { spell = 18241, name = "Filet of Redgill", item = 13930, skill = 225, recipeItem = 13941, -- verify item (recipe 13941 per guide link)
       reagents = { R(13758, "Raw Redgill", 1) },
       sources = sold(nil, { { "Kelsey Yance", "Stranglethorn Vale (Booty Bay)", "Both" } }) },
     { spell = 18243, name = "Nightfin Soup", item = 13931, skill = 250, recipeItem = 13945, -- verify item

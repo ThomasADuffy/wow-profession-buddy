@@ -17,10 +17,28 @@ local STATUS_MARK = {
 function Tab:Create(panel)
   local routeTitle = W.Label(panel, "GameFontNormal", "Route 1-300")
   routeTitle:SetPoint("TOPLEFT", 2, 0)
+  self.routeTitle = routeTitle
+
+  -- Switch between alternative routes (e.g. Fishing + Cooking together); hidden when there's only one.
+  local routeBtn = W.Button(panel, "Switch route", 104, 18, function() Tab:NextRoute() end)
+  routeBtn:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -SHOP_W - 34, 2)
+  routeBtn:SetScript("OnEnter", function(b)
+    local prof = ns.UI:GetProfession()
+    if not prof then return end
+    local active = ns.Data:ActiveRoute(prof)
+    local tip = { "Leveling routes" }
+    for _, r in ipairs(ns.Data:Routes(prof)) do
+      tip[#tip + 1] = (r == active and U.Color("ok", "> ") or "   ") .. r.name
+    end
+    tip[#tip + 1] = U.Color("note", "Click to switch. Saved per character.")
+    W.ShowTooltip(b, { kind = "text", lines = tip })
+  end)
+  routeBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  self.routeBtn = routeBtn
 
   local hint = W.Label(panel, "GameFontDisableSmall", "Click a step to show its materials; click an NPC to pin it on your map.")
   hint:SetPoint("LEFT", routeTitle, "RIGHT", 10, 0)
-  hint:SetPoint("RIGHT", panel, "RIGHT", -SHOP_W - 34, 0)
+  hint:SetPoint("RIGHT", routeBtn, "LEFT", -6, 0)
   hint:SetWordWrap(false)
 
   local route = W.CreateScrollList(panel)
@@ -87,11 +105,35 @@ local function toggler(step, open)
   end
 end
 
-function Tab:BuildRouteLines(prof, rows, skill)
+-- Cycle to the next leveling route for the selected profession.
+function Tab:NextRoute()
+  local prof = ns.UI:GetProfession()
+  if not prof then return end
+  local routes = ns.Data:Routes(prof)
+  local active = ns.Data:ActiveRoute(prof)
+  for i, r in ipairs(routes) do
+    if r == active then
+      local nextRoute = routes[i % #routes + 1]
+      ns.Data:SetActiveRoute(prof, nextRoute.key)
+      break
+    end
+  end
+  ns.UI:Refresh()
+end
+
+function Tab:BuildRouteLines(pageProf, rows, skill, route)
   local lines = {}
+  if route and route.desc then
+    lines[#lines + 1] = { wrap = true, text = U.Color("note", route.desc) }
+  end
   for _, row in ipairs(rows) do
     local step, status = row.step, row.status
+    local prof = row.prof or pageProf
     local mark = STATUS_MARK[status] or ""
+    -- Combined routes: say which profession each step is for.
+    if route and route.mixed then
+      mark = mark .. U.Color(prof.gathering and "blue" or "gold", prof.name .. ": ")
+    end
     local colorKey = (status == "done") and "done" or (status == "current" and "current" or "white")
     local open = status ~= "done" and isExpanded(step, status)
 
@@ -206,8 +248,12 @@ function Tab:Refresh()
 
   local skill, maxSkill = ns.Professions:Get(prof)
 
-  local rows, shopping = ns.Route.Evaluate(prof, skill, maxSkill)
-  W.SetLines(self.route, self:BuildRouteLines(prof, rows, skill))
+  local route = ns.Data:ActiveRoute(prof)
+  self.routeTitle:SetText(route.key == "standard" and "Route 1-300" or route.name)
+  self.routeBtn:SetShown(#ns.Data:Routes(prof) > 1)
+
+  local rows, shopping = ns.Route.Evaluate(prof, skill, maxSkill, route)
+  W.SetLines(self.route, self:BuildRouteLines(prof, rows, skill, route))
 
   local shopLines = {}
   local toolsHeader = false
