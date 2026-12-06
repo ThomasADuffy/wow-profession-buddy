@@ -2,7 +2,7 @@
 ## Title: Profession Buddy
 ## Notes: Step-by-step 1-300 profession leveling, training, and a searchable recipe browser for WoW Forever.
 ## Author: Tommy
-## Version: 0.1.0-beta
+## Version: 0.1.1-beta
 ## Category: Professions
 ## IconTexture: Interface\Icons\Trade_BlackSmithing
 ## IconAtlas: UI-HUD-MicroMenu-Professions-Up
